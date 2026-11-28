@@ -4,6 +4,9 @@
 > All data is generated dummy data. Eligibility thresholds are configurable demo values and must be
 > checked against current Indonesian regulation (Permenkes on blood services) before any real use.
 
+**Live demo:** [setetes.vercel.app](https://setetes.vercel.app) · API docs: [setetes-api.onrender.com/api/docs/](https://setetes-api.onrender.com/api/docs/)
+(the free API instance sleeps when idle, so the first request can take up to a minute).
+
 Blood stock at Indonesian donation units (UDD) drops sharply during long holidays and Ramadan. Donors
 often don't know when they can donate again or where the next event is. The public can't see which
 blood types are running low. When a type is urgently needed, staff call donors one by one.
