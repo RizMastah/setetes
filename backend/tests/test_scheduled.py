@@ -145,3 +145,10 @@ def test_oidc_rejects_forged_signature(api, oidc):
 
 def test_oidc_rejects_missing_token(api, oidc):
     assert api.post(URL, {"schedule": "hourly"}, format="json").status_code == 403
+
+
+def test_check_schedule_sends_one_test_email(api, oidc, mailoutbox):
+    res = api.post(URL, {"schedule": "check"}, format="json", HTTP_AUTHORIZATION=f"Bearer {github_token()}")
+    assert res.status_code == 200
+    assert res.json()["results"] == {"smtp_check": 1}
+    assert mailoutbox[0].to == ["smtp-check@setetes.test"]

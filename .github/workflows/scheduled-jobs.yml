@@ -20,7 +20,7 @@ on:
       schedule:
         description: Which jobs to run
         type: choice
-        options: [hourly, daily]
+        options: [hourly, daily, check]   # check = send one test email
         default: hourly
 
 permissions:
