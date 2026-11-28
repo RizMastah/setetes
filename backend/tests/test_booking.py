@@ -189,3 +189,19 @@ def test_concurrent_bookings_never_exceed_capacity():
     assert results.count("slot_full") == 9
     assert slot.booked_count == 3
     assert Booking.objects.filter(slot=slot, status=Booking.Status.BOOKED).count() == 3
+
+
+def test_booking_succeeds_even_if_confirmation_email_fails(
+    donor_client, slot, django_capture_on_commit_callbacks, monkeypatch
+):
+    """Regression: a failing task after commit used to turn a saved booking into a 500."""
+    from notifications import tasks
+
+    def boom(*args, **kwargs):
+        raise ModuleNotFoundError("No module named 'packaging'")
+
+    monkeypatch.setattr(tasks.send_booking_confirmation, "delay", boom)
+    with django_capture_on_commit_callbacks(execute=True):
+        res = donor_client.post("/api/v1/bookings/", {"slot_id": slot.pk}, format="json")
+    assert res.status_code == 201
+    assert Booking.objects.filter(slot=slot, status="booked").count() == 1

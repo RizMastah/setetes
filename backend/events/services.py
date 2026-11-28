@@ -8,15 +8,10 @@ from django.utils import timezone
 
 from accounts.models import DonorProfile
 from core.exceptions import DomainError
+from core.tasks import enqueue_on_commit
 from units.models import DonationPolicy
 
 from .models import Booking, DonationEvent, EventSlot
-
-
-def _notify_booking_confirmed(booking_id: int) -> None:
-    from notifications.tasks import send_booking_confirmation
-
-    send_booking_confirmation.delay(booking_id)
 
 
 def book_slot(donor: DonorProfile, slot_id: int, now=None) -> Booking:
@@ -69,7 +64,9 @@ def book_slot(donor: DonorProfile, slot_id: int, now=None) -> Booking:
             # The database constraints are the last line of defence.
             raise DomainError("slot_full", "Slot ini sudah penuh.", status_code=409) from exc
 
-        transaction.on_commit(lambda: _notify_booking_confirmed(booking.pk))
+        from notifications.tasks import send_booking_confirmation
+
+        enqueue_on_commit(send_booking_confirmation, booking.pk)
     return booking
 
 

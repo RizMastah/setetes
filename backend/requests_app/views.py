@@ -1,4 +1,3 @@
-from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -9,6 +8,7 @@ from rest_framework.response import Response
 from core.blood import CAN_GIVE_TO, UNKNOWN_BLOOD_TYPE
 from core.exceptions import DomainError
 from core.permissions import IsDonor, IsUnitStaff, UnitScopedQuerysetMixin, get_staff_unit
+from core.tasks import enqueue_on_commit
 from events.models import Booking
 
 from .models import RequestResponse, UrgentRequest
@@ -95,7 +95,7 @@ class StaffUrgentRequestViewSet(
         from .tasks import notify_urgent_request
 
         urgent = serializer.save(unit=get_staff_unit(self.request.user), created_by=self.request.user)
-        transaction.on_commit(lambda: notify_urgent_request.delay(urgent.pk))
+        enqueue_on_commit(notify_urgent_request, urgent.pk)
 
     def perform_update(self, serializer):
         new_status = serializer.validated_data.get("status")

@@ -1,7 +1,7 @@
 from django.contrib import admin
-from django.db import transaction
 
 from core.admin_mixins import UnitScopedAdmin
+from core.tasks import enqueue_on_commit
 
 from .models import RequestResponse, UrgentRequest
 
@@ -41,7 +41,7 @@ class UrgentRequestAdmin(UnitScopedAdmin, admin.ModelAdmin):
         if not change:
             from .tasks import notify_urgent_request
 
-            transaction.on_commit(lambda: notify_urgent_request.delay(obj.pk))
+            enqueue_on_commit(notify_urgent_request, obj.pk)
 
     @admin.action(description="Tandai terpenuhi")
     def mark_fulfilled(self, request, queryset):
