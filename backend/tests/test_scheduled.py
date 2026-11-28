@@ -152,3 +152,16 @@ def test_check_schedule_sends_one_test_email(api, oidc, mailoutbox):
     assert res.status_code == 200
     assert res.json()["results"] == {"smtp_check": 1}
     assert mailoutbox[0].to == ["smtp-check@setetes.test"]
+
+
+def test_failing_job_returns_502_with_reason(api, oidc, monkeypatch):
+    from core import scheduled
+
+    def broken():
+        raise TimeoutError("timed out")
+
+    monkeypatch.setitem(scheduled.JOBS, "smtp_check", broken)
+    res = api.post(URL, {"schedule": "check"}, format="json", HTTP_AUTHORIZATION=f"Bearer {github_token()}")
+    assert res.status_code == 502
+    assert res.json()["error"]["code"] == "job_failed"
+    assert "TimeoutError" in res.json()["error"]["message"]

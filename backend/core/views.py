@@ -45,6 +45,16 @@ class RunJobsView(APIView):
         serializer = RunJobsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         name = serializer.validated_data["schedule"]
-        results = run_schedule(name)
+        try:
+            results = run_schedule(name)
+        except Exception as exc:
+            # Only reachable with valid cron credentials, so the error name is safe to return.
+            logger.exception("Scheduled jobs %s failed", name)
+            raise DomainError(
+                "job_failed",
+                f"{type(exc).__name__}: {exc}",
+                details={"schedule": name},
+                status_code=status.HTTP_502_BAD_GATEWAY,
+            ) from exc
         logger.info("Ran %s jobs via %s: %s", name, method, results)
         return Response({"schedule": name, "results": results})

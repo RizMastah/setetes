@@ -64,9 +64,13 @@ jobs:
               -H "Authorization: Bearer $TOKEN" \
               -d "{\"schedule\": \"$SCHEDULE\"}") || status=000
             echo "Attempt $attempt: HTTP $status"
-            if [ "$status" = "200" ]; then cat response.json; echo; exit 0; fi
+            cat response.json 2>/dev/null; echo
+            if [ "$status" = "200" ]; then exit 0; fi
+            if [ "$status" = "502" ]; then
+              echo "::error::A job failed on the server (details above)."
+              exit 1
+            fi
             if [ "$status" = "403" ] || [ "$status" = "404" ]; then
-              cat response.json; echo
               echo "::error::Endpoint answered $status: check CRON_OIDC_REPOSITORY on the Render service."
               exit 1
             fi
