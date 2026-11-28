@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* Design tokens — see docs/DESIGN.md.
+   Warm paper base, one deep muted crimson for the brand, and status colours
+   that are always paired with an icon and a label. Full-strength red is
+   reserved for "Kritis". */
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #fbf8f4;
+  --color-surface: #ffffff;
+  --color-sunk: #f3ede6;
+  --color-line: #e6ddd3;
+  --color-line-strong: #cfc3b6;
+  --color-ink: #211a17;
+  --color-muted: #675c55;
+
+  --color-brand: #9b1c31;
+  --color-brand-strong: #7d1427;
+  --color-brand-soft: #f6e6e8;
+
+  --color-safe: #1e7048;
+  --color-safe-soft: #e4f1e9;
+  --color-safe-bar: #3f9a6c;
+  --color-low: #8a5200;
+  --color-low-soft: #fcefd8;
+  --color-low-bar: #d99212;
+  --color-critical: #c8102e;
+  --color-critical-soft: #fde7ea;
+
+  --radius-card: 1.125rem;
+  --radius-field: 0.75rem;
+
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.02em;
+
+  --animate-critical-pulse: critical-pulse 2.4s ease-in-out infinite;
+  --animate-fade-in: fade-in 180ms ease-out both;
+
+  @keyframes critical-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(200 16 46 / 0.35);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgb(200 16 46 / 0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --text-display: 3rem;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  font-feature-settings: "ss01" on;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
