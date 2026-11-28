@@ -190,9 +190,22 @@ uncomment the worker and Key Value services in `render.yaml` and Celery Beat tak
 
 ### Email
 
-Until `EMAIL_HOST` is set, emails are printed to the service log. Setting it switches to SMTP. For a demo,
-use an email *sandbox* such as [Mailtrap Email Testing](https://mailtrap.io/email-sandbox/): it catches every
-message, so the generated demo addresses (`@setetes.test`) never reach a real inbox.
+Until `EMAIL_HOST` is set, emails are printed to the service log. Setting it switches to SMTP. Render's free
+instances block outbound SMTP on ports 25, 465 and 587, so use the provider's alternative port.
+
+| | Mailtrap Email Sandbox | Resend |
+|---|---|---|
+| What happens | Every message is caught in the Mailtrap inbox; nothing reaches real people | Real delivery. Without your own domain, only to the address of the Resend account owner |
+| `EMAIL_HOST` | `sandbox.smtp.mailtrap.io` | `smtp.resend.com` |
+| `EMAIL_PORT` | `2525` | `2587` |
+| `EMAIL_HOST_USER` | sandbox username | `resend` |
+| `EMAIL_HOST_PASSWORD` | sandbox password | an API key with sending access |
+| `DEFAULT_FROM_EMAIL` | `Setetes Demo <noreply@setetes.test>` | `Setetes Demo <onboarding@resend.dev>` (or an address on your verified domain) |
+
+The live demo uses Resend so the owner receives real emails; messages to the generated demo addresses
+(`@setetes.test`) are rejected by Resend, logged, and never block the request.
+
+Mailtrap setup, if you prefer the sandbox:
 
 1. Create a Mailtrap sandbox inbox and open its SMTP credentials.
 2. On Render, set `EMAIL_HOST` (`sandbox.smtp.mailtrap.io`), `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`

@@ -57,22 +57,22 @@ services:
       # Optional shared secret for other schedulers (header X-Cron-Secret).
       - key: CRON_SECRET
         generateValue: true
-      # SMTP, e.g. the Mailtrap Email Sandbox (catches every message, so demo
-      # addresses like @setetes.test never leave the sandbox). Setting EMAIL_HOST
-      # switches from the console backend to SMTP; without it, emails are printed
-      # to the service log.
+      # SMTP: setting EMAIL_HOST switches from the console backend to SMTP; without
+      # it, emails are printed to the service log. All email settings live in the
+      # dashboard so the provider can change without editing this file. See the
+      # README "Email" section for Mailtrap (sandbox) and Resend (real delivery).
       - key: EMAIL_HOST
         sync: false
       - key: EMAIL_HOST_USER
         sync: false
       - key: EMAIL_HOST_PASSWORD
         sync: false
-      # Render's free instances block outbound SMTP on ports 25, 465 and 587;
-      # Mailtrap (and most providers) also accept STARTTLS on 2525.
+      # Render's free instances block outbound SMTP on ports 25, 465 and 587:
+      # use 2525 for Mailtrap or 2587 for Resend.
       - key: EMAIL_PORT
-        value: "2525"
+        sync: false
       - key: DEFAULT_FROM_EMAIL
-        value: Setetes Demo <noreply@setetes.test>
+        sync: false
 
   # --- Background jobs (paid worker plan) -------------------------------------
   # - type: keyvalue
