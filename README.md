@@ -197,7 +197,8 @@ message, so the generated demo addresses (`@setetes.test`) never reach a real in
 1. Create a Mailtrap sandbox inbox and open its SMTP credentials.
 2. On Render, set `EMAIL_HOST` (`sandbox.smtp.mailtrap.io`), `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`
    on `setetes-api`. `EMAIL_PORT` (587) and TLS are already set.
-3. Check it from the Render *Shell* tab: `python manage.py send_test_email donor@setetes.test`.
+3. Check it by booking a slot on the live site: the confirmation appears in the Mailtrap inbox. Locally (or
+   from a Render *Shell* on a paid instance) run `python manage.py send_test_email donor@setetes.test`.
 
 Every email has a plain-text and an HTML version with one clear button (see the screenshot above).
 
