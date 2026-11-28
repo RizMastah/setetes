@@ -9,7 +9,7 @@ flowchart LR
         API["Django + DRF<br/>/api/v1/ · /api/docs/"]
         Admin["Django Admin<br/>staff, scoped per unit"]
         Worker["Celery worker"]
-        Beat["Celery Beat<br/>hourly reminders · daily eligible-again · expiry"]
+        Beat["Celery Beat<br/>hourly reminders, daily eligible-again, expiry"]
     end
     DB[(PostgreSQL 16)]
     Redis[(Redis)]
@@ -22,6 +22,7 @@ flowchart LR
     Admin -- "on_commit: enqueue" --> Redis
     Beat --> Redis
     Redis --> Worker
+    GHA["GitHub Actions cron<br/>(free plan)"] -- "POST /internal/run-jobs/" --> API
     Worker --> DB
     Worker --> Mail
 ```

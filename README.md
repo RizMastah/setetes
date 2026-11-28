@@ -18,12 +18,26 @@ Setetes covers three groups:
 - **Blood unit staff** use Django Admin (and a staff API) to run events, check donors in, record
   donations, update stock, and broadcast urgent requests to eligible, compatible donors nearby.
 
+## Screenshots
+
+| Home on a phone | Events on a phone | Donor dashboard |
+|---|---|---|
+| ![Home page on a phone: the critical blood types in one sentence and the unit picker](docs/screenshots/home-mobile.png) | ![List of donation events with date, place and seats left](docs/screenshots/events-mobile.png) | ![Donor dashboard: can I donate, next booking, urgent request, history](docs/screenshots/dashboard-mobile.png) |
+
+![Home page on desktop with the blood stock board](docs/screenshots/home-desktop.png)
+
+| Event detail and slot picker | Staff view in Django Admin | Urgent-request email |
+|---|---|---|
+| ![Event detail with time slots](docs/screenshots/event-detail-desktop.png) | ![Django Admin booking list for one blood unit](docs/screenshots/admin-bookings.png) | ![HTML email asking an eligible donor to come](docs/screenshots/email-urgent.png) |
+
+Screenshots use generated demo data. Regenerate them with [`docs/screenshots/capture.py`](docs/screenshots/capture.py).
+
 ## Stack
 
 | | |
 |---|---|
 | Backend | Python 3.12, Django 5.2, Django REST Framework, SimpleJWT, drf-spectacular, django-filter |
-| Jobs | Celery + Redis, Celery Beat (reminders, "eligible again" emails, request expiry) |
+| Jobs | Celery + Redis, Celery Beat (reminders, "eligible again" emails, request expiry); on the free deployment a GitHub Actions cron calls a protected endpoint instead |
 | Database | PostgreSQL 16 |
 | Frontend | Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4 |
 | Quality | pytest-django, factory_boy, Ruff, ESLint, GitHub Actions |
@@ -152,11 +166,37 @@ frontend deploys to Vercel from `web/`.
 3. Back on Render, set `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` on `setetes-api` to the Vercel URL
    (e.g. `https://setetes.vercel.app`). The service redeploys.
 
-The free blueprint runs Celery tasks inline (`CELERY_TASK_ALWAYS_EAGER=True`): booking and urgent-request
-emails work, but scheduled jobs (24-hour reminders, "eligible again", request expiry) need the worker and
-Key Value services commented at the bottom of `render.yaml` (the worker is a paid plan). Emails go to the
-service log unless SMTP (e.g. Mailtrap) is configured. Free Render services sleep when idle, so the first
-request after a while can take up to a minute.
+Free Render services sleep when idle, so the first request after a while can take up to a minute.
+
+### Scheduled jobs on the free plan
+
+Celery Beat needs a worker, which is a paid plan on Render. The free setup runs Celery tasks inline
+(`CELERY_TASK_ALWAYS_EAGER=True`) and lets GitHub Actions be the clock instead:
+[`.github/workflows/scheduled-jobs.yml`](.github/workflows/scheduled-jobs.yml) calls
+`POST /api/v1/internal/run-jobs/` every hour (24-hour booking reminders, expiring urgent requests) and every
+day at 07:05 WIB ("you're eligible again" emails). Every job is idempotent, so a late or repeated run is safe.
+
+1. On Render, open `setetes-api` → *Environment* and copy the generated `CRON_SECRET`.
+2. On GitHub, open the repository → *Settings* → *Secrets and variables* → *Actions*:
+   - add the secret `CRON_SECRET` with that value;
+   - add the variable `API_URL` = `https://setetes-api.onrender.com/api/v1`.
+3. Run the workflow once from the *Actions* tab (*Scheduled jobs* → *Run workflow*) to check it.
+
+The same jobs can run by hand with `python manage.py run_jobs hourly` (or `daily`). With a paid worker,
+uncomment the worker and Key Value services in `render.yaml` and Celery Beat takes over.
+
+### Email
+
+Until `EMAIL_HOST` is set, emails are printed to the service log. Setting it switches to SMTP. For a demo,
+use an email *sandbox* such as [Mailtrap Email Testing](https://mailtrap.io/email-sandbox/): it catches every
+message, so the generated demo addresses (`@setetes.test`) never reach a real inbox.
+
+1. Create a Mailtrap sandbox inbox and open its SMTP credentials.
+2. On Render, set `EMAIL_HOST` (`sandbox.smtp.mailtrap.io`), `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`
+   on `setetes-api`. `EMAIL_PORT` (587) and TLS are already set.
+3. Check it from the Render *Shell* tab: `python manage.py send_test_email donor@setetes.test`.
+
+Every email has a plain-text and an HTML version with one clear button (see the screenshot above).
 
 ## Repository layout
 
