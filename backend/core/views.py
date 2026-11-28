@@ -48,11 +48,14 @@ class RunJobsView(APIView):
         try:
             results = run_schedule(name)
         except Exception as exc:
-            # Only reachable with valid cron credentials, so the error name is safe to return.
+            # The full error (which may contain email addresses) goes to the private
+            # server log only. The response is printed in public CI logs, so it carries
+            # just the error type and, for SMTP errors, the status code.
             logger.exception("Scheduled jobs %s failed", name)
+            smtp_code = getattr(exc, "smtp_code", None)
             raise DomainError(
                 "job_failed",
-                f"{type(exc).__name__}: {exc}",
+                type(exc).__name__ + (f" (SMTP {smtp_code})" if smtp_code else ""),
                 details={"schedule": name},
                 status_code=status.HTTP_502_BAD_GATEWAY,
             ) from exc

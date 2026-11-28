@@ -165,3 +165,19 @@ def test_failing_job_returns_502_with_reason(api, oidc, monkeypatch):
     assert res.status_code == 502
     assert res.json()["error"]["code"] == "job_failed"
     assert "TimeoutError" in res.json()["error"]["message"]
+
+
+def test_job_failure_does_not_leak_error_text(api, oidc, monkeypatch):
+    import smtplib
+
+    from core import scheduled
+
+    def rejected():
+        raise smtplib.SMTPDataError(550, b"You can only send testing emails to owner@example.com")
+
+    monkeypatch.setitem(scheduled.JOBS, "smtp_check", rejected)
+    res = api.post(URL, {"schedule": "check"}, format="json", HTTP_AUTHORIZATION=f"Bearer {github_token()}")
+    assert res.status_code == 502
+    message = res.json()["error"]["message"]
+    assert message == "SMTPDataError (SMTP 550)"
+    assert "owner@example.com" not in res.content.decode()
