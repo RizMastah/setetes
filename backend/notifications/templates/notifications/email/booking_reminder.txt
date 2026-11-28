@@ -1,0 +1,18 @@
+{% autoescape off %}
+Halo {{ donor_name }},
+
+Ini pengingat untuk jadwal donor darah kamu:
+
+  Acara  : {{ event_title }}
+  Tanggal: {{ date_display }}, pukul {{ time }} WIB
+  Tempat : {{ location }} — {{ address }}
+
+Istirahat yang cukup malam ini dan sarapan sebelum berangkat, ya.
+Detail booking: {{ frontend_url }}/dasbor
+
+Sampai jumpa,
+Setetes
+
+--
+Setetes adalah proyek portofolio. Data yang ditampilkan adalah data contoh. Bukan layanan resmi PMI.
+{% endautoescape %}

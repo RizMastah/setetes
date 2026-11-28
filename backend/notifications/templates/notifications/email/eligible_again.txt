@@ -1,0 +1,15 @@
+{% autoescape off %}
+Halo {{ donor_name }},
+
+Kabar baik: mulai hari ini kamu sudah bisa donor darah lagi.
+
+Cari acara donor terdekat di sini:
+{{ frontend_url }}/acara
+
+Terima kasih sudah terus peduli,
+Setetes
+
+--
+Aturan jarak donor di Setetes adalah nilai demo yang dapat dikonfigurasi.
+Setetes adalah proyek portofolio. Data yang ditampilkan adalah data contoh. Bukan layanan resmi PMI.
+{% endautoescape %}

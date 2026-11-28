@@ -1,0 +1,17 @@
+{% autoescape off %}
+Halo,
+
+Dibutuhkan {{ bags_needed }} kantong darah {{ blood_type }} ({{ component }}) di {{ unit }} sebelum {{ deadline_display }} WIB.
+
+Golongan darahmu cocok dan kamu sudah bisa donor. Kalau kamu bisa datang, beri tahu kami:
+{{ frontend_url }}/dasbor#permintaan
+
+Alamat: {{ unit_address }}
+
+Kamu menerima email ini karena mengaktifkan notifikasi. Kamu bisa mematikannya kapan saja di profil.
+
+Setetes
+
+--
+Setetes adalah proyek portofolio. Data yang ditampilkan adalah data contoh. Bukan layanan resmi PMI.
+{% endautoescape %}

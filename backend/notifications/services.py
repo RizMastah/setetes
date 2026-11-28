@@ -1,0 +1,34 @@
+import logging
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.utils import timezone
+
+from .models import Notification
+
+logger = logging.getLogger(__name__)
+
+SUBJECTS = {
+    Notification.Type.BOOKING_CONFIRMED: "Booking donor darah kamu sudah tercatat",
+    Notification.Type.BOOKING_REMINDER: "Pengingat: jadwal donor darah kamu besok",
+    Notification.Type.ELIGIBLE_AGAIN: "Kamu sudah bisa donor darah lagi",
+    Notification.Type.URGENT_REQUEST: "Dibutuhkan segera: darah {blood_type}",
+}
+
+
+def notify(user, type_: str, payload: dict, *, email: bool = True) -> Notification:
+    """Store an in-app notification and send the matching email."""
+    notification = Notification.objects.create(user=user, type=type_, payload=payload)
+    if email:
+        context = {**payload, "frontend_url": settings.FRONTEND_URL}
+        subject = SUBJECTS[type_].format(**payload)
+        body = render_to_string(f"notifications/email/{type_}.txt", context)
+        try:
+            send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email])
+        except Exception:  # pragma: no cover - logged and retried by the next run
+            logger.exception("Failed to send %s email to user %s", type_, user.pk)
+            return notification
+        notification.sent_at = timezone.now()
+        notification.save(update_fields=["sent_at"])
+    return notification

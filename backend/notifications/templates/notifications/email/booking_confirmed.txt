@@ -1,0 +1,20 @@
+{% autoescape off %}
+Halo {{ donor_name }},
+
+Terima kasih sudah peduli. Booking donor darah kamu sudah tercatat:
+
+  Acara  : {{ event_title }}
+  Tanggal: {{ date_display }}, pukul {{ time }} WIB
+  Tempat : {{ location }} — {{ address }}
+  Unit   : {{ unit }}
+
+Jangan lupa tidur cukup, makan sebelum datang, dan bawa kartu identitas.
+Kalau berhalangan, batalkan booking lewat dasbor supaya slotnya bisa dipakai orang lain:
+{{ frontend_url }}/dasbor
+
+Salam hangat,
+Setetes
+
+--
+Setetes adalah proyek portofolio. Data yang ditampilkan adalah data contoh. Bukan layanan resmi PMI.
+{% endautoescape %}
