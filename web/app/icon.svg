@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Setetes mark: one drop on a warm paper tile, readable on light and dark tab bars. -->
+  <rect width="64" height="64" rx="14" fill="#fbf8f4"/>
+  <path d="M32 8.5c-2.3 5-7.9 12.7-12.9 19.6C14.4 34.4 11.7 39.2 11.7 44a20.3 20.3 0 0 0 40.6 0c0-4.8-2.7-9.6-7.4-15.9C39.9 21.2 34.3 13.5 32 8.5Z" fill="#9b1c31"/>
+  <path d="M22.8 44.8a9.5 9.5 0 0 0 7.9 8.9" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3.6" stroke-linecap="round"/>
+</svg>
