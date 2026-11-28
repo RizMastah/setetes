@@ -1,0 +1,125 @@
+erDiagram
+    User ||--o| DonorProfile : has
+    User ||--o| StaffProfile : has
+    StaffProfile }o--|| BloodUnit : "works at"
+    Region ||--o{ Region : parent
+    Region }o--o{ Region : neighbors
+    DonorProfile }o--|| Region : "lives in (kelurahan)"
+    BloodUnit }o--|| Region : "located in"
+    BloodUnit ||--o{ DonationEvent : organizes
+    DonationEvent }o--|| Region : "held in"
+    DonationEvent ||--o{ EventSlot : has
+    EventSlot ||--o{ Booking : has
+    DonationEvent ||--o{ Booking : "denormalized"
+    DonorProfile ||--o{ Booking : makes
+    DonorProfile |o--o{ Donation : "gives (NULL after account deletion)"
+    BloodUnit ||--o{ Donation : records
+    DonationEvent |o--o{ Donation : at
+    Booking |o--o| Donation : "fulfilled by"
+    BloodUnit ||--o{ StockLevel : stocks
+    BloodUnit ||--o{ StockLevelHistory : logs
+    BloodUnit ||--o{ UrgentRequest : raises
+    UrgentRequest ||--o{ RequestResponse : receives
+    DonorProfile ||--o{ RequestResponse : sends
+    User ||--o{ Notification : receives
+
+    User {
+        bigint id PK
+        string email UK
+        bool is_staff
+        bool is_superuser
+    }
+    DonorProfile {
+        bigint id PK
+        string full_name
+        date birth_date
+        string sex
+        string blood_type "A+..O- or unknown"
+        decimal weight_kg "CHECK 20..300"
+        string phone "masked in API"
+        bool consent_notifications
+        date next_eligible_date "cached engine result"
+    }
+    Region {
+        bigint id PK
+        string name
+        string level "city|kecamatan|kelurahan"
+        bigint parent_id FK "CHECK city has no parent"
+    }
+    BloodUnit {
+        bigint id PK
+        string name UK
+        int stock_low_threshold
+        int stock_critical_threshold "CHECK < low"
+    }
+    DonationPolicy {
+        int id PK "CHECK id = 1 (singleton)"
+        int min_age
+        int max_age
+        int min_weight_kg
+        int interval_days
+        int max_donations_per_12_months
+        int cancellation_cutoff_hours
+        int urgent_cooldown_days
+        int urgent_min_matches
+    }
+    DonationEvent {
+        bigint id PK
+        date date
+        time start_time
+        time end_time "CHECK > start_time"
+        string status "draft|published|completed|cancelled"
+    }
+    EventSlot {
+        bigint id PK
+        time start_time "UNIQUE per event"
+        int capacity
+        int booked_count "CHECK 0 <= booked_count <= capacity"
+    }
+    Booking {
+        bigint id PK
+        string status "booked|checked_in|donated|no_show|cancelled"
+        datetime reminder_sent_at
+    }
+    Donation {
+        bigint id PK
+        date date
+        string component "WB|PRC|TC|FFP"
+        int volume_ml
+        string outcome "completed|deferred"
+        date deferral_until
+        string deferral_reason "category only"
+        string blood_type "snapshot"
+    }
+    StockLevel {
+        bigint id PK
+        string blood_type
+        string component
+        int quantity "UNIQUE unit+type+component"
+    }
+    StockLevelHistory {
+        bigint id PK
+        int quantity
+        datetime recorded_at
+    }
+    UrgentRequest {
+        bigint id PK
+        string blood_type
+        string component
+        int bags_needed
+        datetime deadline
+        string status "open|fulfilled|expired|cancelled"
+        int matched_count
+        bool widened
+    }
+    RequestResponse {
+        bigint id PK
+        string status "coming|declined (UNIQUE request+donor)"
+    }
+    Notification {
+        bigint id PK
+        string type
+        json payload
+        datetime sent_at
+        datetime read_at
+    }

@@ -1,0 +1,154 @@
+# Setetes — community blood donor network
+
+> **Portfolio project.** Setetes is not a medical device and is not affiliated with PMI or any blood bank.
+> All data is generated dummy data. Eligibility thresholds are configurable demo values and must be
+> checked against current Indonesian regulation (Permenkes on blood services) before any real use.
+
+Blood stock at Indonesian donation units (UDD) drops sharply during long holidays and Ramadan. Donors
+often don't know when they can donate again or where the next event is. The public can't see which
+blood types are running low. When a type is urgently needed, staff call donors one by one.
+
+Setetes covers three groups:
+
+- **The public** sees a live stock board per blood type and upcoming donation events.
+- **Donors** register, see when they are eligible again, book a slot at an event, and answer urgent requests.
+- **Blood unit staff** use Django Admin (and a staff API) to run events, check donors in, record
+  donations, update stock, and broadcast urgent requests to eligible, compatible donors nearby.
+
+## Stack
+
+| | |
+|---|---|
+| Backend | Python 3.12, Django 5.2, Django REST Framework, SimpleJWT, drf-spectacular, django-filter |
+| Jobs | Celery + Redis, Celery Beat (reminders, "eligible again" emails, request expiry) |
+| Database | PostgreSQL 16 |
+| Frontend | Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4 |
+| Quality | pytest-django, factory_boy, Ruff, ESLint, GitHub Actions |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Web["Next.js web/"] -- JSON --> API["Django REST API<br/>/api/v1/"]
+    Staff["Staff"] --> Admin["Django Admin"]
+    API --> DB[(PostgreSQL)]
+    Admin --> DB
+    API -- on_commit --> Redis[(Redis)]
+    Beat["Celery Beat"] --> Redis
+    Redis --> Worker["Celery worker"] --> Mail["Email"]
+    Worker --> DB
+```
+
+More detail, including where each business rule is enforced: [docs/architecture.md](docs/architecture.md).
+The full entity-relationship diagram is in [docs/erd.mmd](docs/erd.mmd). A summary:
+
+```mermaid
+erDiagram
+    User ||--o| DonorProfile : has
+    User ||--o| StaffProfile : has
+    StaffProfile }o--|| BloodUnit : "works at"
+    BloodUnit ||--o{ DonationEvent : organizes
+    DonationEvent ||--o{ EventSlot : has
+    EventSlot ||--o{ Booking : has
+    DonorProfile ||--o{ Booking : makes
+    DonorProfile |o--o{ Donation : gives
+    BloodUnit ||--o{ StockLevel : stocks
+    BloodUnit ||--o{ UrgentRequest : raises
+    UrgentRequest ||--o{ RequestResponse : receives
+    DonorProfile ||--o{ RequestResponse : sends
+    Region ||--o{ Region : parent
+```
+
+## Domain rules worth a look
+
+- **Eligibility engine** — [`backend/donations/eligibility.py`](backend/donations/eligibility.py) is a pure
+  function: donor snapshot + history + policy + date → `eligible`, `next_eligible_date`, `reasons`.
+  It covers age, weight (with per-component overrides), the 60-day interval, the 5-per-12-months limit
+  and deferrals, including the edge cases at each boundary.
+- **No overbooking** — booking locks the slot row with `select_for_update`, and PostgreSQL enforces
+  `CHECK (0 <= booked_count <= capacity)` plus a partial unique index for one active booking per
+  donor per event. A threaded test proves a slot never exceeds capacity.
+- **Urgent-request matching** — [`backend/requests_app/matching.py`](backend/requests_app/matching.py)
+  selects consenting, eligible, compatible donors in the unit's city, widens to neighboring cities only
+  when there are too few, and rate-limits urgent emails per donor.
+- **Privacy** — phone numbers are masked in API responses, except for staff of a unit the donor booked
+  with. Deferrals store a reason category only, with no free-text medical notes. Deleting an account
+  keeps donations as anonymized statistics.
+
+## Run it locally
+
+### With Docker
+
+```bash
+cp backend/.env.example backend/.env
+docker compose up -d                       # Postgres, Redis, Django, Celery worker, Celery Beat
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py seed_demo
+cd web && cp .env.example .env.local && npm install && npm run dev
+```
+
+- Frontend: http://localhost:3000
+- API docs (Swagger UI): http://localhost:8000/api/docs/
+- Django Admin: http://localhost:8000/admin/
+
+### Without Docker
+
+You need PostgreSQL 16. Redis is optional if you set `CELERY_TASK_ALWAYS_EAGER=True`, which runs tasks inline.
+
+```bash
+cd backend
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # Windows: .venv\Scripts\pip
+cp .env.example .env        # set DATABASE_URL; CELERY_TASK_ALWAYS_EAGER=True if no Redis
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_demo          # --reset to wipe and reseed
+.venv/bin/python manage.py runserver
+```
+
+### Checks
+
+```bash
+cd backend
+TEST_DATABASE_URL=postgres://setetes:setetes@localhost:5432/setetes pytest   # SQLite if unset; the concurrency test needs Postgres
+ruff check . && ruff format --check .
+cd ../web && npm run lint && npm run build
+```
+
+## Demo accounts
+
+Created by `seed_demo`. All passwords are `setetes-demo-2026`.
+
+| Role | Email | What you'll see |
+|---|---|---|
+| Donor | `donor@setetes.test` | Eligible to donate; booking and urgent requests on the dashboard |
+| Donor | `donor.tunggu@setetes.test` | Donated 18 days ago; countdown to the next eligible date |
+| Staff | `staf@setetes.test` | Django Admin scoped to *UDD Demo Tangerang Selatan* |
+| Admin | `admin@setetes.test` | Everything, including policy, units and staff accounts |
+
+## API overview
+
+All routes are under `/api/v1/` and documented at `/api/docs/`. Errors always look like
+`{"error": {"code": "slot_full", "message": "…", "details": {}}}`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `auth/register/`, `auth/token/`, `auth/token/refresh/`, `auth/logout/` (rate-limited) |
+| Public | `stock/`, `stock/history/`, `events/`, `events/{id}/`, `units/`, `regions/`, `policy/` |
+| Donor | `me/`, `me/profile/`, `me/eligibility/`, `me/donations/`, `me/notifications/`, `bookings/`, `bookings/{id}/cancel/`, `urgent-requests/`, `urgent-requests/{id}/respond/` |
+| Staff | `staff/events/`, `staff/slots/`, `staff/bookings/` (+ `check-in/`, `no-show/`), `staff/donations/`, `staff/stock/`, `staff/urgent-requests/` (+ `responses/`) |
+
+## Deployment
+
+- **Backend:** Render or Railway (web service + worker + beat) with `DJANGO_SETTINGS_MODULE=config.settings.prod`,
+  managed PostgreSQL and Redis. Run `migrate` and `seed_demo` once.
+- **Frontend:** Vercel with `NEXT_PUBLIC_API_URL` pointing at the backend's `/api/v1`.
+- Set `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SECRET_KEY` and SMTP settings
+  (Mailtrap or similar) in the environment. See [`backend/.env.example`](backend/.env.example).
+
+## Repository layout
+
+```
+backend/   Django project: config/, accounts/, regions/, units/, events/, donations/,
+           stock/, requests_app/, notifications/, core/, tests/
+web/       Next.js frontend (UI strings in web/lib/i18n/id.ts, API client in web/lib/api/)
+docs/      PRD.md, DESIGN.md, architecture.md, erd.mmd
+```

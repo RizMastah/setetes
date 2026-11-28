@@ -32,7 +32,7 @@ Fill these in as the project is set up, and keep them accurate.
 docker compose up -d                 # Postgres, Redis, Django, Celery worker, Celery Beat
 docker compose exec backend python manage.py migrate
 docker compose exec backend python manage.py seed_demo
-docker compose exec backend pytest
+docker compose exec backend pytest  # uses TEST_DATABASE_URL (Postgres); SQLite if unset, concurrency test skipped
 docker compose exec backend ruff check . && ruff format --check .
 cd web && npm run dev                # frontend
 cd web && npm run lint && npm run build

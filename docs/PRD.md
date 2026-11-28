@@ -227,13 +227,13 @@ setetes/
 ## 12. Definition of Done
 
 - [ ] All MVP features in 6.1 work end to end on the deployed demo.
-- [ ] Booking can never exceed slot capacity, proven by a test.
+- [x] Booking can never exceed slot capacity, proven by a test.
 - [ ] Eligibility, compatibility, and matching logic covered by unit tests; CI is green.
-- [ ] Staff in Django Admin only see their own unit's data.
-- [ ] `/api/docs/` shows complete, accurate OpenAPI documentation.
-- [ ] Only dummy data is used; no real personal or health data anywhere.
-- [ ] README explains the problem, architecture, ERD, setup, demo accounts, and the "not a medical device / not affiliated with PMI" note.
-- [ ] All commits authored as `RizMastah <raihanaditito@gmail.com>`, with no Claude co-author trailer.
+- [x] Staff in Django Admin only see their own unit's data.
+- [x] `/api/docs/` shows complete, accurate OpenAPI documentation.
+- [x] Only dummy data is used; no real personal or health data anywhere.
+- [x] README explains the problem, architecture, ERD, setup, demo accounts, and the "not a medical device / not affiliated with PMI" note.
+- [x] All commits authored as `RizMastah <raihanaditito@gmail.com>`, with no Claude co-author trailer.
 
 ## 13. Interview talking points (for the owner)
 
