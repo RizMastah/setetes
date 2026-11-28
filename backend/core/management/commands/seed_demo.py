@@ -8,6 +8,7 @@ an obviously fake ``0899-000x-xxxx`` range, and unit names start with
 import random
 from datetime import datetime, time, timedelta
 
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -94,6 +95,8 @@ class Command(BaseCommand):
         self.fake.seed_instance(opts["seed"])
         self.today = timezone.localdate()
         self.phone_seq = 0
+        # Hash the shared demo password once: PBKDF2 per user takes minutes on a small instance.
+        self.password_hash = make_password(DEMO_PASSWORD)
 
         with transaction.atomic():
             if opts["reset"]:
@@ -136,6 +139,9 @@ class Command(BaseCommand):
         BloodUnit.objects.all().delete()
         Region.objects.all().delete()
 
+    def _user(self, email: str, **extra) -> User:
+        return User.objects.create(email=email, password=self.password_hash, **extra)
+
     def _phone(self) -> str:
         self.phone_seq += 1
         return f"08990{self.phone_seq:07d}"
@@ -170,7 +176,7 @@ class Command(BaseCommand):
         return units
 
     def _accounts(self, units, kelurahans):
-        User.objects.create_superuser(email="admin@setetes.test", password=DEMO_PASSWORD)
+        self._user("admin@setetes.test", is_staff=True, is_superuser=True)
 
         group, _ = Group.objects.get_or_create(name="Staf UDD")
         perms = Permission.objects.filter(content_type__app_label__in=STAFF_APPS)
@@ -185,9 +191,7 @@ class Command(BaseCommand):
 
         for city, unit in units.items():
             slug = "staf" if city == "Kota Tangerang Selatan" else f"staf.{unit.pk}"
-            user = User.objects.create_user(
-                email=f"{slug}@setetes.test", password=DEMO_PASSWORD, is_staff=True
-            )
+            user = self._user(f"{slug}@setetes.test", is_staff=True)
             user.groups.add(group)
             StaffProfile.objects.create(user=user, unit=unit)
 
@@ -201,7 +205,7 @@ class Command(BaseCommand):
 
     def _make_donor(self, email, region, *, blood_type=None, consent=None, full_name=None):
         rng = self.rng
-        user = User.objects.create_user(email=email, password=DEMO_PASSWORD)
+        user = self._user(email)
         sex = rng.choice(["M", "F"])
         name = full_name or (self.fake.name_male() if sex == "M" else self.fake.name_female())
         age_days = rng.randint(18 * 365, 58 * 365)
