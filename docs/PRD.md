@@ -228,7 +228,7 @@ setetes/
 
 - [ ] All MVP features in 6.1 work end to end on the deployed demo.
 - [x] Booking can never exceed slot capacity, proven by a test.
-- [ ] Eligibility, compatibility, and matching logic covered by unit tests; CI is green.
+- [x] Eligibility, compatibility, and matching logic covered by unit tests; CI is green.
 - [x] Staff in Django Admin only see their own unit's data.
 - [x] `/api/docs/` shows complete, accurate OpenAPI documentation.
 - [x] Only dummy data is used; no real personal or health data anywhere.
