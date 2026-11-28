@@ -5,7 +5,7 @@
 # the request. Scheduled jobs (24-hour reminders, "eligible again" emails,
 # request expiry) are triggered by the GitHub Actions workflow
 # .github/workflows/scheduled-jobs.yml, which calls POST /api/v1/internal/run-jobs/
-# with the CRON_SECRET generated below.
+# with a GitHub OIDC token; the API only accepts tokens from CRON_OIDC_REPOSITORY.
 #
 # Alternative with a paid worker: uncomment the worker and Key Value services at
 # the bottom, set CELERY_TASK_ALWAYS_EAGER to "False" and add REDIS_URL to the
@@ -51,7 +51,10 @@ services:
       # Optional: allow Vercel preview URLs, e.g. ^https://setetes-.*\.vercel\.app$
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         sync: false
-      # Copy this value into the GitHub repository secret CRON_SECRET.
+      # Scheduled jobs: accept GitHub Actions OIDC tokens from this repository's main branch.
+      - key: CRON_OIDC_REPOSITORY
+        value: RizMastah/setetes
+      # Optional shared secret for other schedulers (header X-Cron-Secret).
       - key: CRON_SECRET
         generateValue: true
       # SMTP, e.g. the Mailtrap Email Sandbox (catches every message, so demo

@@ -1,7 +1,5 @@
-import hmac
 import logging
 
-from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
@@ -10,6 +8,7 @@ from rest_framework.views import APIView
 
 from core.exceptions import DomainError
 
+from .cron_auth import CronAuthError, authenticate_cron, cron_enabled
 from .scheduled import SCHEDULES, run_schedule
 
 logger = logging.getLogger(__name__)
@@ -23,9 +22,8 @@ class RunJobsSerializer(serializers.Serializer):
 class RunJobsView(APIView):
     """Run a group of scheduled jobs. Called by an external cron (GitHub Actions).
 
-    Authenticated with the ``X-Cron-Secret`` header, compared in constant time
-    against ``CRON_SECRET``. When ``CRON_SECRET`` is not set the endpoint does
-    not exist (404).
+    See ``core.cron_auth`` for the two accepted credentials (GitHub OIDC token
+    or shared secret). When neither is configured the endpoint returns 404.
     """
 
     authentication_classes: list = []
@@ -34,16 +32,19 @@ class RunJobsView(APIView):
     throttle_scope = "auth"
 
     def post(self, request):
-        expected = settings.CRON_SECRET
-        if not expected:
+        if not cron_enabled():
             raise DomainError("not_found", "Tidak ditemukan.", status_code=status.HTTP_404_NOT_FOUND)
-        given = request.headers.get("X-Cron-Secret", "")
-        if not hmac.compare_digest(given.encode(), expected.encode()):
-            raise DomainError("forbidden", "Secret tidak valid.", status_code=status.HTTP_403_FORBIDDEN)
+        try:
+            method = authenticate_cron(request.headers)
+        except CronAuthError as exc:
+            logger.warning("Rejected run-jobs call: %s", exc)
+            raise DomainError(
+                "forbidden", "Kredensial tidak valid.", status_code=status.HTTP_403_FORBIDDEN
+            ) from exc
 
         serializer = RunJobsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         name = serializer.validated_data["schedule"]
         results = run_schedule(name)
-        logger.info("Ran %s jobs: %s", name, results)
+        logger.info("Ran %s jobs via %s: %s", name, method, results)
         return Response({"schedule": name, "results": results})

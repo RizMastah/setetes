@@ -1,9 +1,13 @@
+import time as clock
 from datetime import time, timedelta
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from django.core.management import call_command
 from django.utils import timezone
 
+from core import cron_auth
 from requests_app.models import UrgentRequest
 from tests.factories import BookingFactory, EventFactory, SlotFactory, UrgentRequestFactory
 
@@ -76,3 +80,68 @@ def test_schedules_are_wired_to_beat(settings):
         "notifications.tasks.send_eligible_again_emails",
         "requests_app.tasks.expire_urgent_requests",
     }
+
+
+# --- GitHub Actions OIDC ---------------------------------------------------
+
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+class FakeJWKS:
+    def get_signing_key_from_jwt(self, token):
+        return type("K", (), {"key": KEY.public_key()})()
+
+
+def github_token(key=KEY, **overrides):
+    now = int(clock.time())
+    claims = {
+        "iss": cron_auth.GITHUB_ISSUER,
+        "aud": "setetes-cron",
+        "iat": now,
+        "exp": now + 300,
+        "repository": "RizMastah/setetes",
+        "ref": "refs/heads/main",
+        **overrides,
+    }
+    return jwt.encode(claims, key, algorithm="RS256")
+
+
+@pytest.fixture
+def oidc(settings, monkeypatch):
+    settings.CRON_SECRET = ""
+    settings.CRON_OIDC_REPOSITORY = "RizMastah/setetes"
+    settings.CRON_OIDC_AUDIENCE = "setetes-cron"
+    monkeypatch.setattr(cron_auth, "_github_jwks", lambda: FakeJWKS())
+
+
+def test_oidc_token_from_main_branch_is_accepted(api, oidc):
+    res = api.post(URL, {"schedule": "hourly"}, format="json", HTTP_AUTHORIZATION=f"Bearer {github_token()}")
+    assert res.status_code == 200, res.json()
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"repository": "someone/else"},
+        {"ref": "refs/heads/feature"},
+        {"aud": "other-audience"},
+        {"iss": "https://evil.example"},
+        {"exp": int(clock.time()) - 10},
+    ],
+)
+def test_oidc_rejects_wrong_claims(api, oidc, overrides):
+    res = api.post(
+        URL, {"schedule": "hourly"}, format="json", HTTP_AUTHORIZATION=f"Bearer {github_token(**overrides)}"
+    )
+    assert res.status_code == 403
+
+
+def test_oidc_rejects_forged_signature(api, oidc):
+    forged = github_token(key=OTHER_KEY)
+    res = api.post(URL, {"schedule": "hourly"}, format="json", HTTP_AUTHORIZATION=f"Bearer {forged}")
+    assert res.status_code == 403
+
+
+def test_oidc_rejects_missing_token(api, oidc):
+    assert api.post(URL, {"schedule": "hourly"}, format="json").status_code == 403

@@ -1,13 +1,15 @@
 name: Scheduled jobs
 
 # Free replacement for Celery Beat on the free Render plan: call the API's
-# protected run-jobs endpoint on a schedule. The jobs are idempotent, so a late
-# or repeated run is harmless.
+# run-jobs endpoint on a schedule. The jobs are idempotent, so a late or
+# repeated run is harmless.
 #
-# Needs repository settings:
-#   secret   CRON_SECRET  same value as CRON_SECRET on the Render service
-#   variable API_URL      e.g. https://setetes-api.onrender.com/api/v1
-# Without them the workflow skips itself.
+# Authentication needs no stored secret: the job asks GitHub for a short-lived
+# OIDC token (audience "setetes-cron"), and the API checks GitHub's signature
+# and that the token comes from this repository's main branch
+# (CRON_OIDC_REPOSITORY on the Render service).
+#
+# Optional repository variable API_URL overrides the default API address.
 
 on:
   schedule:
@@ -20,6 +22,10 @@ on:
         type: choice
         options: [hourly, daily]
         default: hourly
+
+permissions:
+  contents: read
+  id-token: write   # lets the job request a GitHub OIDC token
 
 concurrency:
   group: scheduled-jobs-${{ github.event.schedule || inputs.schedule }}
@@ -43,25 +49,25 @@ jobs:
 
       - name: Call run-jobs endpoint
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          API_URL: ${{ vars.API_URL }}
+          API_URL: ${{ vars.API_URL || 'https://setetes-api.onrender.com/api/v1' }}
           SCHEDULE: ${{ steps.pick.outputs.name }}
         run: |
-          if [ -z "$CRON_SECRET" ] || [ -z "$API_URL" ]; then
-            echo "::notice::CRON_SECRET secret or API_URL variable not set; skipping."
-            exit 0
-          fi
           # The free Render instance may be asleep: the first call can take ~1 minute.
           for attempt in 1 2 3; do
+            # Fresh token per attempt; GitHub OIDC tokens are short-lived.
+            TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=setetes-cron" | jq -r '.value')
+            echo "::add-mask::$TOKEN"
             status=$(curl -sS -o response.json -w "%{http_code}" --max-time 120 \
               -X POST "$API_URL/internal/run-jobs/" \
               -H "Content-Type: application/json" \
-              -H "X-Cron-Secret: $CRON_SECRET" \
+              -H "Authorization: Bearer $TOKEN" \
               -d "{\"schedule\": \"$SCHEDULE\"}") || status=000
             echo "Attempt $attempt: HTTP $status"
             if [ "$status" = "200" ]; then cat response.json; echo; exit 0; fi
             if [ "$status" = "403" ] || [ "$status" = "404" ]; then
-              echo "::error::Endpoint answered $status: check that CRON_SECRET matches the Render service."
+              cat response.json; echo
+              echo "::error::Endpoint answered $status: check CRON_OIDC_REPOSITORY on the Render service."
               exit 1
             fi
             sleep 20

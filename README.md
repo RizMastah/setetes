@@ -176,11 +176,14 @@ Celery Beat needs a worker, which is a paid plan on Render. The free setup runs 
 `POST /api/v1/internal/run-jobs/` every hour (24-hour booking reminders, expiring urgent requests) and every
 day at 07:05 WIB ("you're eligible again" emails). Every job is idempotent, so a late or repeated run is safe.
 
-1. On Render, open `setetes-api` → *Environment* and copy the generated `CRON_SECRET`.
-2. On GitHub, open the repository → *Settings* → *Secrets and variables* → *Actions*:
-   - add the secret `CRON_SECRET` with that value;
-   - add the variable `API_URL` = `https://setetes-api.onrender.com/api/v1`.
-3. Run the workflow once from the *Actions* tab (*Scheduled jobs* → *Run workflow*) to check it.
+No secret has to be copied anywhere. The workflow requests a short-lived
+[GitHub OIDC token](https://docs.github.com/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect)
+and the API verifies GitHub's signature, the audience `setetes-cron`, and that the token comes from
+`CRON_OIDC_REPOSITORY` (`RizMastah/setetes`, set in `render.yaml`) on the `main` branch. Forks and other
+branches are rejected. To check it, open *Actions* → *Scheduled jobs* → *Run workflow*.
+
+Other schedulers can use the shared secret instead: send the generated `CRON_SECRET` from the Render
+environment as the `X-Cron-Secret` header.
 
 The same jobs can run by hand with `python manage.py run_jobs hourly` (or `daily`). With a paid worker,
 uncomment the worker and Key Value services in `render.yaml` and Celery Beat takes over.
