@@ -88,7 +88,7 @@ async function EventContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function EventPage({ params }: PageProps<"/acara/[id]">) {
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:px-6 md:pt-10">
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 md:pt-10">
       <Link href="/acara" className="inline-flex min-h-11 items-center font-semibold text-muted hover:text-ink">
         {t.common.back}
       </Link>

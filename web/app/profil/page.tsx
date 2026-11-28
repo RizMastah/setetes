@@ -62,7 +62,7 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
   const area = profile.region_detail.map((r) => r.name).join(", ");
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
+    <div className="flex flex-col gap-10">
       <div>
         <dl className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 sm:grid-cols-2">
           <div>
@@ -146,7 +146,7 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
         </form>
       </div>
 
-      <section aria-labelledby="hapus-akun" className="self-start rounded-[var(--radius-card)] border border-line p-5">
+      <section aria-labelledby="hapus-akun" className="border-t border-line pt-6">
         <h2 id="hapus-akun" className="text-lg font-extrabold">
           {t.profile.deleteTitle}
         </h2>
@@ -166,7 +166,7 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 md:pt-12">
+    <div className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-6 md:pt-12">
       <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight">{t.profile.title}</h1>
       <p className="mt-1 mb-8 text-muted">{t.profile.intro}</p>
       <RequireDonor path="/profil">{(me) => <ProfileForm profile={me.donor_profile} />}</RequireDonor>

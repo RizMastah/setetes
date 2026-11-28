@@ -64,7 +64,15 @@ export function SlotPicker({ event }: { event: EventDetail }) {
       </>
     );
   else if (me && !profile) blocker = t.dashboard.staffNotice;
-  else if (existing) blocker = t.event.alreadyBooked;
+  else if (existing)
+    blocker = (
+      <>
+        {t.event.alreadyBooked}{" "}
+        <Link href="/dasbor" className="font-bold text-brand underline underline-offset-4">
+          {t.event.goDashboard}
+        </Link>
+      </>
+    );
   else if (notEligible) blocker = notEligible;
 
   async function book() {
@@ -110,6 +118,7 @@ export function SlotPicker({ event }: { event: EventDetail }) {
   }
 
   const disabled = Boolean(blocker) || loading;
+  const selectedSlot = slots.find((s) => s.id === selected);
 
   return (
     <div>
@@ -147,8 +156,8 @@ export function SlotPicker({ event }: { event: EventDetail }) {
       </fieldset>
 
       {blocker && (
-        <p className="mt-4 flex items-start gap-2 rounded-[var(--radius-field)] bg-sunk px-3 py-2.5">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <p className="mt-4 flex items-start gap-2 rounded-[var(--radius-field)] bg-sunk px-3.5 py-3">
+          <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <span>{blocker}</span>
         </p>
       )}
@@ -157,14 +166,21 @@ export function SlotPicker({ event }: { event: EventDetail }) {
           {error}
         </p>
       )}
+      {/* When booking is not possible the message above explains why; no dead button. */}
+      {!blocker && (
       <button
         type="button"
         onClick={book}
-        disabled={disabled || submitting}
+        disabled={loading || submitting}
         className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-6 text-lg font-bold text-white hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-ink/60 sm:w-auto"
       >
-        {submitting ? t.event.booking : t.event.book}
+        {submitting
+          ? t.event.booking
+          : selectedSlot
+            ? t.event.bookAt(formatTime(selectedSlot.start_time))
+            : t.event.book}
       </button>
+      )}
     </div>
   );
 }

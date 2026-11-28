@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
@@ -23,6 +24,9 @@ export function EventFilters({ cities, initial }: Props) {
   const [kecamatans, setKecamatans] = useState<Region[]>([]);
   const [from, setFrom] = useState(initial.date_from ?? "");
   const [to, setTo] = useState(initial.date_to ?? "");
+  const activeCount = [initial.city, initial.date_from, initial.date_to].filter(Boolean).length;
+  // On phones the filters start folded so the list is visible first.
+  const [open, setOpen] = useState(activeCount > 0);
 
   useEffect(() => {
     if (!city) return;
@@ -55,7 +59,22 @@ export function EventFilters({ cities, initial }: Props) {
   }
 
   return (
-    <form onSubmit={apply} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_auto_auto_auto] lg:items-end">
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="filter-acara"
+        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line-strong bg-surface px-5 font-semibold sm:hidden"
+      >
+        <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+        {t.events.filterToggle(activeCount)}
+      </button>
+    <form
+      id="filter-acara"
+      onSubmit={apply}
+      className={`${open ? "mt-4 grid" : "hidden"} gap-3 sm:mt-0 sm:grid sm:grid-cols-2 sm:items-end`}
+    >
       <div className="flex flex-col gap-1.5">
         <label htmlFor="f-city" className="text-[0.95rem] font-semibold">
           {t.events.filterCity}
@@ -109,11 +128,11 @@ export function EventFilters({ cities, initial }: Props) {
         </label>
         <input id="f-to" type="date" className={field} value={to} min={from} onChange={(e) => setTo(e.target.value)} />
       </div>
-      <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+      <div className="flex gap-2 sm:col-span-2">
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-ink px-5 font-bold text-paper hover:bg-ink/85 disabled:opacity-60 lg:flex-none"
+          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-ink px-5 font-bold text-paper hover:bg-ink/85 disabled:opacity-60 sm:flex-none"
         >
           {t.events.applyFilter}
         </button>
@@ -126,5 +145,6 @@ export function EventFilters({ cities, initial }: Props) {
         </button>
       </div>
     </form>
+    </div>
   );
 }

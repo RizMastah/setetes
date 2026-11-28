@@ -115,7 +115,7 @@ export default function RegisterPage() {
         {t.auth.steps.map((label, i) => (
           <li key={label} className="flex-1">
             <span className={`block h-1.5 rounded-full ${i <= step ? "bg-brand" : "bg-line"}`} />
-            <span className={`mt-1.5 hidden text-xs font-semibold sm:block ${i === step ? "text-ink" : "text-muted"}`}>
+            <span className={`mt-1.5 hidden text-sm font-semibold sm:block ${i === step ? "text-ink" : "text-muted"}`}>
               {label}
             </span>
           </li>

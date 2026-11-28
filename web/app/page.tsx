@@ -1,9 +1,8 @@
-import { HeartHandshake } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { EventRow } from "@/components/EventRow";
+import { EventList, EventRow } from "@/components/EventRow";
 import { EmptyState, ErrorState, Skeleton } from "@/components/States";
 import { StockExplorer } from "@/components/StockExplorer";
 import { errorMessage, settle } from "@/lib/api/errors";
@@ -48,18 +47,20 @@ async function UpcomingEvents() {
   const { results } = res.data;
   if (!results.length) return <EmptyState title={t.events.empty} />;
   return (
-    <ul className="flex flex-col gap-2">
+    <EventList>
       {results.map((e) => (
         <EventRow key={e.id} event={e} />
       ))}
-    </ul>
+    </EventList>
   );
 }
 
 export default function HomePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 md:pt-12">
-      <h1 className="max-w-3xl text-display font-extrabold text-ink">{t.home.title}</h1>
+      <h1 className="max-w-2xl text-[1.85rem] leading-[1.15] font-extrabold tracking-[-0.02em] text-ink sm:text-[2.5rem]">
+        {t.home.title}
+      </h1>
 
       <Suspense fallback={<StockSkeleton />}>
         <StockSection />
@@ -90,14 +91,13 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section aria-labelledby="kenapa-donor" className="lg:pt-6">
-          <h2 id="kenapa-donor" className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-            <HeartHandshake className="h-6 w-6 text-brand" aria-hidden="true" />
+        <section aria-labelledby="kenapa-donor" className="rounded-[var(--radius-card)] bg-sunk p-5 sm:p-6 lg:mt-6 lg:self-start">
+          <h2 id="kenapa-donor" className="text-[1.35rem] font-extrabold tracking-tight">
             {t.home.whyTitle}
           </h2>
-          <dl className="mt-5 flex flex-col gap-5">
+          <dl className="mt-4 flex flex-col gap-4">
             {t.home.why.map((item) => (
-              <div key={item.title} className="border-l-2 border-brand/30 pl-4">
+              <div key={item.title}>
                 <dt className="font-bold">{item.title}</dt>
                 <dd className="mt-1 text-muted">{item.body}</dd>
               </div>

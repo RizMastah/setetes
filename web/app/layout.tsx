@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: t.meta.title, template: `%s · ${t.nav.brand}` },
+  title: { default: t.meta.title, template: `%s | ${t.nav.brand}` },
   description: t.meta.description,
 };
 

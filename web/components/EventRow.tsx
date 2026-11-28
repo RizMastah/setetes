@@ -1,59 +1,62 @@
-import { Clock, MapPin } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import type { EventSummary } from "@/lib/api/types";
-import { formatShortDate, formatTimeRange } from "@/lib/format";
+import { formatDayDate, formatShortDate, formatTimeRange } from "@/lib/format";
 import { t } from "@/lib/i18n/id";
 
+/** A small calendar leaf: weekday, day and month. Fixed size, never stretched. */
 export function DateBlock({ date }: { date: string }) {
   const d = formatShortDate(date);
   return (
-    <div className="flex w-16 shrink-0 flex-col items-center rounded-2xl bg-brand-soft py-2 text-brand-strong">
-      <span className="text-xs font-bold">{d.weekday}</span>
-      <span className="tabular text-2xl leading-tight font-extrabold">{d.day}</span>
-      <span className="text-xs font-bold">{d.month}</span>
+    <div className="flex h-[4.75rem] w-16 shrink-0 flex-col items-center justify-center self-start rounded-xl border border-line-strong bg-surface leading-none">
+      <span className="sr-only">{formatDayDate(date)}</span>
+      <span aria-hidden="true" className="text-sm font-bold text-brand">
+        {d.weekday}
+      </span>
+      <span aria-hidden="true" className="tabular mt-1 text-[1.5rem] font-extrabold text-ink">
+        {d.day}
+      </span>
+      <span aria-hidden="true" className="mt-1 text-sm font-semibold text-muted">
+        {d.month}
+      </span>
     </div>
   );
+}
+
+function Seats({ remaining }: { remaining: number }) {
+  const tone = remaining === 0 ? "text-muted" : remaining <= 5 ? "text-low font-bold" : "text-safe";
+  return <span className={`tabular font-semibold ${tone}`}>{t.events.remaining(remaining)}</span>;
 }
 
 /** One event in a list, linking to its detail page. */
 export function EventRow({ event }: { event: EventSummary }) {
   const area = [event.area.kecamatan, event.area.city].filter(Boolean).join(", ");
-  const full = event.remaining_slots === 0;
   return (
     <li>
-      <Link
-        href={`/acara/${event.id}`}
-        className="group flex gap-4 rounded-[var(--radius-card)] p-3 -mx-3 hover:bg-surface"
-      >
+      <Link href={`/acara/${event.id}`} className="group flex items-center gap-4 py-4 hover:bg-surface/70 sm:px-2">
         <DateBlock date={event.date} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[1.1rem] leading-snug font-bold text-ink group-hover:text-brand">{event.title}</h3>
-          <p className="mt-1 flex items-center gap-1.5 text-[0.95rem] text-muted">
-            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <h3 className="text-[1.08rem] leading-snug font-bold text-ink group-hover:text-brand">{event.title}</h3>
+          <p className="mt-1 text-muted">
             <span className="tabular">
               {formatTimeRange(event.start_time, event.end_time)} {t.common.wib}
             </span>
+            <span aria-hidden="true">, </span>
+            {event.location_name}
           </p>
-          <p className="mt-0.5 flex items-start gap-1.5 text-[0.95rem] text-muted">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              {event.location_name}
-              {area ? `, ${area}` : ""}
-            </span>
-          </p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <span className="text-muted">{event.unit.name}</span>
-            <span
-              className={`tabular rounded-full px-2.5 py-0.5 font-bold ${
-                full ? "bg-sunk text-muted" : "bg-safe-soft text-safe"
-              }`}
-            >
-              {t.events.remaining(event.remaining_slots)}
-            </span>
+          <p className="text-[0.95rem] text-muted">{area}</p>
+          <p className="mt-1.5 text-[0.95rem]">
+            <Seats remaining={event.remaining_slots} />
           </p>
         </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-line-strong group-hover:text-brand" aria-hidden="true" />
       </Link>
     </li>
   );
+}
+
+/** Rows separated by hairlines instead of boxed cards. */
+export function EventList({ children }: { children: React.ReactNode }) {
+  return <ul className="divide-y divide-line border-y border-line">{children}</ul>;
 }

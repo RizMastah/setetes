@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { EventFilters } from "@/components/EventFilters";
-import { EventRow } from "@/components/EventRow";
+import { EventList, EventRow } from "@/components/EventRow";
 import { EmptyState, ErrorState, Skeleton } from "@/components/States";
 import { errorMessage, settle } from "@/lib/api/errors";
 import { type EventFilters as Filters, publicApi } from "@/lib/api/public";
@@ -46,11 +46,13 @@ async function EventsContent({ searchParams }: { searchParams: SearchParams }) {
         {t.events.count(events.count)}
       </p>
       {events.results.length ? (
-        <ul className="mt-3 flex flex-col gap-2">
+        <div className="mt-3">
+          <EventList>
           {events.results.map((e) => (
             <EventRow key={e.id} event={e} />
           ))}
-        </ul>
+          </EventList>
+        </div>
       ) : (
         <div className="mt-3">
           <EmptyState title={t.events.empty} hint={t.events.emptyHint} />
@@ -82,8 +84,10 @@ async function EventsContent({ searchParams }: { searchParams: SearchParams }) {
 
 export default function EventsPage({ searchParams }: PageProps<"/acara">) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 md:pt-12">
-      <h1 className="text-display font-extrabold">{t.events.title}</h1>
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 md:pt-12">
+      <h1 className="text-[1.85rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[2.4rem]">
+        {t.events.title}
+      </h1>
       <p className="mt-2 max-w-xl text-muted">{t.events.intro}</p>
       <div className="mt-8">
         <Suspense
