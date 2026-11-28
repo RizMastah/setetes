@@ -24,5 +24,7 @@ def test_seed_demo_creates_consistent_data():
 
     with pytest.raises(CommandError):
         call_command("seed_demo", donors=10)
+    call_command("seed_demo", donors=10, if_empty=True)  # no-op, no error
+    assert DonorProfile.objects.count() == 40
     call_command("seed_demo", donors=10, reset=True)
     assert DonorProfile.objects.count() == 10

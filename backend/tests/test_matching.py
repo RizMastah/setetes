@@ -181,3 +181,12 @@ def test_incompatible_donor_does_not_see_request(geo, request_ab_pos):
     donor = DonorFactory(region=geo["home_kel"], blood_type="B+")
     res = auth_client(donor.user).get("/api/v1/urgent-requests/")
     assert res.json()["results"] == []
+
+
+def test_donor_does_not_see_request_past_deadline(geo, request_ab_pos):
+    from tests.conftest import auth_client
+
+    request_ab_pos.deadline = timezone.now() - timedelta(minutes=1)
+    request_ab_pos.save()  # still "open": the expiry task has not run yet
+    donor = DonorFactory(region=geo["home_kel"], blood_type="O+")
+    assert auth_client(donor.user).get("/api/v1/urgent-requests/").json()["results"] == []

@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -42,6 +43,7 @@ class DonorUrgentRequestViewSet(viewsets.ReadOnlyModelViewSet):
         return (
             UrgentRequest.objects.filter(
                 status=UrgentRequest.Status.OPEN,
+                deadline__gt=timezone.now(),  # hide expired ones even before the expiry task runs
                 blood_type__in=CAN_GIVE_TO[donor.blood_type],
             )
             .filter(

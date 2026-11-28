@@ -77,8 +77,16 @@ class Command(BaseCommand):
         parser.add_argument("--donors", type=int, default=200)
         parser.add_argument("--seed", type=int, default=2026)
         parser.add_argument("--reset", action="store_true", help="Delete existing data first.")
+        parser.add_argument(
+            "--if-empty",
+            action="store_true",
+            help="Do nothing (and exit successfully) when data already exists. Safe to run on every deploy.",
+        )
 
     def handle(self, *args, **opts):
+        if BloodUnit.objects.exists() and opts["if_empty"] and not opts["reset"]:
+            self.stdout.write("Demo data already present; skipping.")
+            return
         if BloodUnit.objects.exists() and not opts["reset"]:
             raise CommandError("Data already exists. Run with --reset to wipe and reseed.")
         self.rng = random.Random(opts["seed"])

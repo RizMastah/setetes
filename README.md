@@ -138,11 +138,22 @@ All routes are under `/api/v1/` and documented at `/api/docs/`. Errors always lo
 
 ## Deployment
 
-- **Backend:** Render or Railway (web service + worker + beat) with `DJANGO_SETTINGS_MODULE=config.settings.prod`,
-  managed PostgreSQL and Redis. Run `migrate` and `seed_demo` once.
-- **Frontend:** Vercel with `NEXT_PUBLIC_API_URL` pointing at the backend's `/api/v1`.
-- Set `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_SECRET_KEY` and SMTP settings
-  (Mailtrap or similar) in the environment. See [`backend/.env.example`](backend/.env.example).
+The repo ships a Render Blueprint ([`render.yaml`](render.yaml)) for the API and database, and the
+frontend deploys to Vercel from `web/`.
+
+1. **Render** → *New* → *Blueprint* → pick this repository. It creates `setetes-db` (PostgreSQL 16, free)
+   and `setetes-api` (free web service). The first boot runs migrations and `seed_demo --if-empty`.
+   Note the URL, e.g. `https://setetes-api.onrender.com`.
+2. **Vercel** → *Add New Project* → import this repository, set **Root Directory** to `web`, and add
+   `NEXT_PUBLIC_API_URL=https://<render-url>/api/v1` (and optionally `NEXT_PUBLIC_REPO_URL`). Deploy.
+3. Back on Render, set `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` on `setetes-api` to the Vercel URL
+   (e.g. `https://setetes.vercel.app`). The service redeploys.
+
+The free blueprint runs Celery tasks inline (`CELERY_TASK_ALWAYS_EAGER=True`): booking and urgent-request
+emails work, but scheduled jobs (24-hour reminders, "eligible again", request expiry) need the worker and
+Key Value services commented at the bottom of `render.yaml` (the worker is a paid plan). Emails go to the
+service log unless SMTP (e.g. Mailtrap) is configured. Free Render services sleep when idle, so the first
+request after a while can take up to a minute.
 
 ## Repository layout
 
