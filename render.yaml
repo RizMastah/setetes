@@ -1,11 +1,15 @@
 # Render Blueprint — https://render.com/docs/blueprint-spec
 #
 # Default: free plan only. The API runs Celery tasks inline
-# (CELERY_TASK_ALWAYS_EAGER), so booking and urgent-request emails still go out,
-# but the scheduled jobs (24-hour reminders, "eligible again" emails, request
-# expiry) do not run. To enable them, uncomment the worker and Key Value
-# services at the bottom (the worker needs a paid plan), set
-# CELERY_TASK_ALWAYS_EAGER to "False" and add REDIS_URL to the web service.
+# (CELERY_TASK_ALWAYS_EAGER), so booking and urgent-request emails go out during
+# the request. Scheduled jobs (24-hour reminders, "eligible again" emails,
+# request expiry) are triggered by the GitHub Actions workflow
+# .github/workflows/scheduled-jobs.yml, which calls POST /api/v1/internal/run-jobs/
+# with the CRON_SECRET generated below.
+#
+# Alternative with a paid worker: uncomment the worker and Key Value services at
+# the bottom, set CELERY_TASK_ALWAYS_EAGER to "False" and add REDIS_URL to the
+# web service; Celery Beat then runs the same jobs.
 
 databases:
   - name: setetes-db
@@ -47,15 +51,23 @@ services:
       # Optional: allow Vercel preview URLs, e.g. ^https://setetes-.*\.vercel\.app$
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         sync: false
-      # Optional SMTP (e.g. Mailtrap). Without it, emails are printed to the service log.
-      - key: EMAIL_BACKEND
-        value: django.core.mail.backends.console.EmailBackend
+      # Copy this value into the GitHub repository secret CRON_SECRET.
+      - key: CRON_SECRET
+        generateValue: true
+      # SMTP, e.g. the Mailtrap Email Sandbox (catches every message, so demo
+      # addresses like @setetes.test never leave the sandbox). Setting EMAIL_HOST
+      # switches from the console backend to SMTP; without it, emails are printed
+      # to the service log.
       - key: EMAIL_HOST
         sync: false
       - key: EMAIL_HOST_USER
         sync: false
       - key: EMAIL_HOST_PASSWORD
         sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: DEFAULT_FROM_EMAIL
+        value: Setetes Demo <noreply@setetes.test>
 
   # --- Background jobs (paid worker plan) -------------------------------------
   # - type: keyvalue

@@ -71,3 +71,32 @@ def test_deferral_constraint_in_database():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         DonationFactory(outcome=Donation.Outcome.DEFERRED, volume_ml=None, deferral_until=None)
+
+
+def test_emails_have_html_alternative_with_action(mailoutbox, settings):
+    settings.FRONTEND_URL = "https://setetes.vercel.app"
+    from notifications.services import notify
+
+    donor = DonorFactory()
+    notify(donor.user, "eligible_again", {"donor_name": donor.full_name, "date": "2027-01-01"})
+    msg = mailoutbox[0]
+    html, mimetype = msg.alternatives[0]
+    assert mimetype == "text/html"
+    assert "https://setetes.vercel.app/acara" in html
+    assert "Bukan layanan resmi PMI" in html
+    assert "Bukan layanan resmi PMI" in msg.body  # plain-text part keeps its footer too
+
+
+def test_smtp_failure_keeps_notification(monkeypatch, mailoutbox):
+    from django.core.mail import EmailMultiAlternatives
+
+    from notifications.services import notify
+
+    def fail(self, *a, **k):
+        raise ConnectionRefusedError("smtp down")
+
+    monkeypatch.setattr(EmailMultiAlternatives, "send", fail)
+    donor = DonorFactory()
+    n = notify(donor.user, "eligible_again", {"donor_name": donor.full_name, "date": "2027-01-01"})
+    n.refresh_from_db()
+    assert n.sent_at is None

@@ -1,0 +1,70 @@
+name: Scheduled jobs
+
+# Free replacement for Celery Beat on the free Render plan: call the API's
+# protected run-jobs endpoint on a schedule. The jobs are idempotent, so a late
+# or repeated run is harmless.
+#
+# Needs repository settings:
+#   secret   CRON_SECRET  same value as CRON_SECRET on the Render service
+#   variable API_URL      e.g. https://setetes-api.onrender.com/api/v1
+# Without them the workflow skips itself.
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # hourly: booking reminders, expire urgent requests
+    - cron: "5 0 * * *"   # 00:05 UTC = 07:05 WIB: "eligible again" emails
+  workflow_dispatch:
+    inputs:
+      schedule:
+        description: Which jobs to run
+        type: choice
+        options: [hourly, daily]
+        default: hourly
+
+concurrency:
+  group: scheduled-jobs-${{ github.event.schedule || inputs.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pick schedule
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ inputs.schedule }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "5 0 * * *" ]; then
+            echo "name=daily" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=hourly" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Call run-jobs endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_URL: ${{ vars.API_URL }}
+          SCHEDULE: ${{ steps.pick.outputs.name }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$API_URL" ]; then
+            echo "::notice::CRON_SECRET secret or API_URL variable not set; skipping."
+            exit 0
+          fi
+          # The free Render instance may be asleep: the first call can take ~1 minute.
+          for attempt in 1 2 3; do
+            status=$(curl -sS -o response.json -w "%{http_code}" --max-time 120 \
+              -X POST "$API_URL/internal/run-jobs/" \
+              -H "Content-Type: application/json" \
+              -H "X-Cron-Secret: $CRON_SECRET" \
+              -d "{\"schedule\": \"$SCHEDULE\"}") || status=000
+            echo "Attempt $attempt: HTTP $status"
+            if [ "$status" = "200" ]; then cat response.json; echo; exit 0; fi
+            if [ "$status" = "403" ] || [ "$status" = "404" ]; then
+              echo "::error::Endpoint answered $status: check that CRON_SECRET matches the Render service."
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::run-jobs did not succeed after 3 attempts"
+          exit 1

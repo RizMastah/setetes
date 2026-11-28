@@ -168,15 +168,27 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 # --- Email -----------------------------------------------------------------
-EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", default="")
+# SMTP as soon as a host is configured; otherwise print emails to the console/log.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default=(
+        "django.core.mail.backends.smtp.EmailBackend"
+        if EMAIL_HOST
+        else "django.core.mail.backends.console.EmailBackend"
+    ),
+)
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=15)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Setetes Demo <noreply@setetes.test>")
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
+
+# Shared secret for POST /api/v1/internal/run-jobs/ (external cron). Empty disables the endpoint.
+CRON_SECRET = env("CRON_SECRET", default="")
 
 LOGGING = {
     "version": 1,

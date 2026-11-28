@@ -5,6 +5,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
 from accounts import views as account_views
+from core.views import RunJobsView
 from donations.views import MyDonationsView, StaffDonationViewSet
 from events.views import (
     BookingViewSet,
@@ -45,6 +46,7 @@ api_v1 = [
     path("stock/", StockBoardView.as_view(), name="stock-board"),
     path("stock/history/", StockHistoryView.as_view(), name="stock-history"),
     path("staff/stock/", StaffStockView.as_view(), name="staff-stock"),
+    path("internal/run-jobs/", RunJobsView.as_view(), name="run-jobs"),
     path("", include(router.urls)),
 ]
 
