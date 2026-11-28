@@ -1,0 +1,33 @@
+[project]
+name = "setetes-backend"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF"]
+ignore = ["RUF012", "DJ001", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+  "config", "core", "accounts", "regions", "units", "events",
+  "donations", "stock", "requests_app", "notifications", "tests",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+markers = ["postgres: needs PostgreSQL (row locks); skipped on SQLite"]
+filterwarnings = [
+  "ignore::DeprecationWarning:celery.*",
+  "ignore:No directory at:UserWarning",
+]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["*/migrations/*", "tests/*", "config/*", "manage.py", "*/management/*"]
