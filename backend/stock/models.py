@@ -19,6 +19,8 @@ class StockLevel(models.Model):
     )
 
     class Meta:
+        verbose_name = "stok darah"
+        verbose_name_plural = "stok darah"
         ordering = ["unit", "blood_type", "component"]
         constraints = [
             models.UniqueConstraint(
@@ -47,8 +49,9 @@ class StockLevelHistory(models.Model):
     )
 
     class Meta:
+        verbose_name = "riwayat stok"
+        verbose_name_plural = "riwayat stok"
         ordering = ["-recorded_at"]
-        verbose_name_plural = "stock level history"
         indexes = [models.Index(fields=["unit", "blood_type", "component", "recorded_at"])]
 
     def __str__(self) -> str:

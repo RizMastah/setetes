@@ -17,6 +17,8 @@ class BloodUnit(models.Model):
     stock_critical_threshold = models.PositiveIntegerField(default=4)
 
     class Meta:
+        verbose_name = "unit donor darah"
+        verbose_name_plural = "unit donor darah"
         ordering = ["name"]
         constraints = [
             models.CheckConstraint(
@@ -62,15 +64,15 @@ class DonationPolicy(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "donation policy"
-        verbose_name_plural = "donation policy"
+        verbose_name = "aturan donor"
+        verbose_name_plural = "aturan donor"
         constraints = [
             models.CheckConstraint(name="policy_age_range_valid", condition=Q(min_age__lt=F("max_age"))),
             models.CheckConstraint(name="policy_singleton", condition=Q(id=1)),
         ]
 
     def __str__(self) -> str:
-        return "Donation policy"
+        return "Aturan donor"
 
     def save(self, *args, **kwargs):
         self.pk = 1

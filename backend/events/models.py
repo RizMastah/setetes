@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.formats import date_format
 
 
 class DonationEvent(models.Model):
@@ -26,13 +27,15 @@ class DonationEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "acara donor"
+        verbose_name_plural = "acara donor"
         ordering = ["date", "start_time"]
         constraints = [
             models.CheckConstraint(name="event_end_after_start", condition=Q(end_time__gt=F("start_time"))),
         ]
 
     def __str__(self) -> str:
-        return f"{self.title} ({self.date:%d %b %Y})"
+        return f"{self.title} ({date_format(self.date, 'j M Y')})"
 
 
 class EventSlot(models.Model):
@@ -44,6 +47,8 @@ class EventSlot(models.Model):
     booked_count = models.PositiveSmallIntegerField(default=0, editable=False)
 
     class Meta:
+        verbose_name = "slot waktu"
+        verbose_name_plural = "slot waktu"
         ordering = ["event", "start_time"]
         constraints = [
             models.CheckConstraint(name="slot_capacity_positive", condition=Q(capacity__gte=1)),
@@ -87,6 +92,8 @@ class Booking(models.Model):
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "booking"
+        verbose_name_plural = "booking"
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(

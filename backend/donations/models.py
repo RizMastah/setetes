@@ -53,6 +53,8 @@ class Donation(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "donasi"
+        verbose_name_plural = "donasi"
         ordering = ["-date", "-created_at"]
         constraints = [
             models.CheckConstraint(

@@ -17,6 +17,8 @@ class Notification(models.Model):
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "notifikasi"
+        verbose_name_plural = "notifikasi"
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["user", "type", "created_at"])]
 

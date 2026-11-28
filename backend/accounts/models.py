@@ -40,6 +40,8 @@ class User(AbstractUser):
     objects = UserManager()
 
     class Meta:
+        verbose_name = "pengguna"
+        verbose_name_plural = "pengguna"
         ordering = ["email"]
 
     def __str__(self) -> str:
@@ -80,6 +82,8 @@ class DonorProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "profil pendonor"
+        verbose_name_plural = "profil pendonor"
         ordering = ["full_name"]
         constraints = [
             models.CheckConstraint(
@@ -98,6 +102,10 @@ class DonorProfile(models.Model):
 class StaffProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="staff_profile")
     unit = models.ForeignKey("units.BloodUnit", on_delete=models.PROTECT, related_name="staff")
+
+    class Meta:
+        verbose_name = "profil staf"
+        verbose_name_plural = "profil staf"
 
     def __str__(self) -> str:
         return f"{self.user.email} @ {self.unit}"

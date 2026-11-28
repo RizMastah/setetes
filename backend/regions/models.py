@@ -19,6 +19,8 @@ class Region(models.Model):
     neighbors = models.ManyToManyField("self", blank=True, symmetrical=True)
 
     class Meta:
+        verbose_name = "wilayah"
+        verbose_name_plural = "wilayah"
         ordering = ["level", "name"]
         constraints = [
             models.CheckConstraint(

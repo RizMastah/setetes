@@ -67,7 +67,7 @@ class BookingAdmin(UnitScopedAdmin, admin.ModelAdmin):
 
     @admin.display(description="Gol. darah", ordering="donor__blood_type")
     def donor_blood_type(self, obj):
-        return obj.donor.blood_type
+        return obj.donor.get_blood_type_display()
 
     @admin.display(description="Slot", ordering="slot__start_time")
     def slot_time(self, obj):

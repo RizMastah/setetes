@@ -55,9 +55,9 @@ def health(_request):
     return JsonResponse({"status": "ok"})
 
 
-admin.site.site_header = "Setetes — Admin (demo)"
+admin.site.site_header = "Setetes Admin (demo)"
 admin.site.site_title = "Setetes Admin"
-admin.site.index_title = "Proyek portofolio · data contoh · bukan layanan resmi PMI"
+admin.site.index_title = "Proyek portofolio dengan data contoh. Bukan layanan resmi PMI."
 
 urlpatterns = [
     path("admin/", admin.site.urls),

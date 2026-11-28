@@ -27,6 +27,8 @@ class UrgentRequest(models.Model):
     widened = models.BooleanField(default=False, editable=False)
 
     class Meta:
+        verbose_name = "permintaan darurat"
+        verbose_name_plural = "permintaan darurat"
         ordering = ["deadline"]
         constraints = [
             models.CheckConstraint(name="urgent_bags_positive", condition=Q(bags_needed__gte=1)),
@@ -50,6 +52,8 @@ class RequestResponse(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "respons pendonor"
+        verbose_name_plural = "respons pendonor"
         ordering = ["-updated_at"]
         constraints = [
             models.UniqueConstraint(fields=["request", "donor"], name="response_unique_per_donor"),
