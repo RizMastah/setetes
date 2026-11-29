@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { EventFilters } from "@/components/EventFilters";
 import { EventList, EventRow } from "@/components/EventRow";
-import { EmptyState, ErrorState, Skeleton } from "@/components/States";
+import { EmptyState, ErrorState, LoadingNote, Skeleton } from "@/components/States";
 import { errorMessage, settle } from "@/lib/api/errors";
 import { type EventFilters as Filters, publicApi } from "@/lib/api/public";
 import { t } from "@/lib/i18n/id";
@@ -92,7 +92,8 @@ export default function EventsPage({ searchParams }: PageProps<"/acara">) {
       <div className="mt-8">
         <Suspense
           fallback={
-            <div aria-busy="true" aria-label={t.common.loading}>
+            <div aria-busy="true">
+              <LoadingNote text={t.common.loadingEvents} slow />
               <Skeleton className="h-20" />
               <div className="mt-10 flex flex-col gap-4">
                 {[0, 1, 2, 3].map((i) => (

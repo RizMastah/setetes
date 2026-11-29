@@ -10,6 +10,16 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-xl bg-sunk ${className}`} />;
 }
 
+/** Visible loading text above skeleton blocks, so a slow first request never looks like an empty page. */
+export function LoadingNote({ text, slow = false }: { text: string; slow?: boolean }) {
+  return (
+    <p role="status" className="mb-3 flex flex-col gap-0.5">
+      <span className="font-semibold text-ink">{text}</span>
+      {slow && <span className="max-w-xl text-[0.95rem] text-muted">{t.common.loadingSlow}</span>}
+    </p>
+  );
+}
+
 export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();

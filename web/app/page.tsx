@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { EventList, EventRow } from "@/components/EventRow";
-import { EmptyState, ErrorState, Skeleton } from "@/components/States";
+import { EmptyState, ErrorState, LoadingNote, Skeleton } from "@/components/States";
 import { StockExplorer } from "@/components/StockExplorer";
 import { errorMessage, settle } from "@/lib/api/errors";
 import { publicApi } from "@/lib/api/public";
@@ -24,7 +24,8 @@ async function StockSection() {
 
 function StockSkeleton() {
   return (
-    <div className="mt-6" aria-busy="true" aria-label={t.common.loading}>
+    <div className="mt-6" aria-busy="true">
+      <LoadingNote text={t.common.loadingStock} slow />
       <Skeleton className="h-9 w-full max-w-2xl" />
       <Skeleton className="mt-3 h-5 w-80 max-w-full" />
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -80,6 +81,7 @@ export default function HomePage() {
             <Suspense
               fallback={
                 <div className="flex flex-col gap-4" aria-busy="true">
+                  <LoadingNote text={t.common.loadingEvents} />
                   {[0, 1, 2].map((i) => (
                     <Skeleton key={i} className="h-24" />
                   ))}

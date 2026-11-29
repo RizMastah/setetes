@@ -31,6 +31,10 @@ export const id = {
     bags: (n: number) => `${n} kantong`,
     retry: "Coba lagi",
     loading: "Memuat…",
+    loadingEvents: "Memuat acara…",
+    loadingStock: "Memuat stok darah…",
+    // Shown under the loading text: the free demo server sleeps when nobody visits.
+    loadingSlow: "Server demo gratis perlu sampai satu menit untuk bangun kalau lama tidak dikunjungi.",
     back: "Kembali",
     next: "Lanjut",
     save: "Simpan perubahan",
@@ -50,10 +54,11 @@ export const id = {
   } satisfies Record<StockStatus, string>,
   components: {
     // `plain` is what donors see first; the abbreviation is what blood banks use.
-    WB: { short: "WB", plain: "Darah lengkap", long: "Whole Blood (darah lengkap)" },
-    PRC: { short: "PRC", plain: "Sel darah merah", long: "PRC (sel darah merah pekat)" },
-    TC: { short: "TC", plain: "Trombosit", long: "TC (trombosit)" },
-    FFP: { short: "FFP", plain: "Plasma", long: "FFP (plasma segar beku)" },
+    // `long` is the tooltip of the abbreviation, so it explains it without repeating it.
+    WB: { short: "WB", plain: "Darah lengkap", long: "darah lengkap (whole blood)" },
+    PRC: { short: "PRC", plain: "Sel darah merah", long: "sel darah merah pekat" },
+    TC: { short: "TC", plain: "Trombosit", long: "konsentrat trombosit" },
+    FFP: { short: "FFP", plain: "Plasma", long: "plasma segar beku" },
   } satisfies Record<Component, { short: string; plain: string; long: string }>,
   home: {
     title: "Lihat stok darah dan jadwal donor di sekitarmu",
