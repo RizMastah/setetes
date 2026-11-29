@@ -176,6 +176,18 @@ Celery Beat needs a worker, which is a paid plan on Render. The free setup runs 
 `POST /api/v1/internal/run-jobs/` every hour (24-hour booking reminders, expiring urgent requests) and every
 day at 07:05 WIB ("you're eligible again" emails). Every job is idempotent, so a late or repeated run is safe.
 
+A third run at 05:30 WIB (`demo`) keeps the public demo from going stale. It wakes the sleeping API before
+the day starts, then, only when `SEED_DEMO=true` (the demo deployment), it:
+
+- closes events whose date has passed and opens new ones from past events, so each unit always has at least
+  three upcoming events within the next 45 days;
+- moves every stock level a few bags inside its band and logs it, so the board stays "updated today". The
+  Jakarta Selatan board is deliberately kept about 30 hours old to show the old-data notice;
+- keeps the two demo donors in their story (one can donate now, one still has to wait) and one open urgent
+  request at the home unit.
+
+A real deployment leaves `SEED_DEMO` off, and the job does nothing.
+
 No secret has to be copied anywhere. The workflow requests a short-lived
 [GitHub OIDC token](https://docs.github.com/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect)
 and the API verifies GitHub's signature, the audience `setetes-cron`, and that the token comes from
@@ -185,7 +197,7 @@ branches are rejected. To check it, open *Actions* → *Scheduled jobs* → *Run
 Other schedulers can use the shared secret instead: send the generated `CRON_SECRET` from the Render
 environment as the `X-Cron-Secret` header.
 
-The same jobs can run by hand with `python manage.py run_jobs hourly` (or `daily`). With a paid worker,
+The same jobs can run by hand with `python manage.py run_jobs hourly` (or `daily`, `demo`). With a paid worker,
 uncomment the worker and Key Value services in `render.yaml` and Celery Beat takes over.
 
 ### Email

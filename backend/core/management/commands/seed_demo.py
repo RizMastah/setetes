@@ -16,6 +16,7 @@ from django.utils import timezone
 from faker import Faker
 
 from accounts.models import DonorProfile, StaffProfile, User
+from core.demo import stock_band
 from donations.models import Donation
 from donations.services import refresh_next_eligible_date
 from events.models import Booking, DonationEvent, EventSlot
@@ -389,8 +390,6 @@ class Command(BaseCommand):
     def _stock(self, units):
         rng = self.rng
         now = timezone.now()
-        critical_combo = {("O-", "PRC"), ("AB-", "TC"), ("B-", "PRC")}
-        low_combo = {("A-", "WB"), ("O+", "TC"), ("AB+", "FFP")}
         histories = []
         for city, unit in units.items():
             updated = (
@@ -398,13 +397,13 @@ class Command(BaseCommand):
             )
             for bt in BLOOD_TYPES:
                 for comp in COMPONENTS:
-                    if (bt, comp) in critical_combo:
-                        target = rng.randint(0, 3)
-                    elif (bt, comp) in low_combo:
-                        target = rng.randint(6, 10)
-                    else:
-                        base = 60 if bt in ("O+", "B+", "A+") else 25
-                        target = rng.randint(base // 2, base)
+                    # The same bands the daily refresh keeps (core/demo.py): some critical,
+                    # some low ("Menipis"), the rest safe, including on the default PRC view.
+                    target = rng.randint(
+                        *stock_band(
+                            bt, comp, low=unit.stock_low_threshold, critical=unit.stock_critical_threshold
+                        )
+                    )
                     qty = target + rng.randint(5, 15)
                     for days_ago in range(30, 0, -1):
                         qty = max(0, qty + rng.randint(-3, 3))

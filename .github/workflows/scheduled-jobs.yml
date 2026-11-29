@@ -15,12 +15,13 @@ on:
   schedule:
     - cron: "7 * * * *"   # hourly: booking reminders, expire urgent requests
     - cron: "5 0 * * *"   # 00:05 UTC = 07:05 WIB: "eligible again" emails
+    - cron: "30 22 * * *" # 22:30 UTC = 05:30 WIB: wake the API and refresh demo events and stock
   workflow_dispatch:
     inputs:
       schedule:
         description: Which jobs to run
         type: choice
-        options: [hourly, daily, check]   # check = send one test email
+        options: [hourly, daily, demo, check]   # check = send one test email
         default: hourly
 
 permissions:
@@ -43,6 +44,8 @@ jobs:
             echo "name=${{ inputs.schedule }}" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "5 0 * * *" ]; then
             echo "name=daily" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 22 * * *" ]; then
+            echo "name=demo" >> "$GITHUB_OUTPUT"
           else
             echo "name=hourly" >> "$GITHUB_OUTPUT"
           fi

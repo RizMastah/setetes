@@ -40,7 +40,9 @@ services:
           property: connectionString
       - key: CELERY_TASK_ALWAYS_EAGER
         value: "True"
-      # Seeds demo data on the first boot only (seed_demo --if-empty).
+      # Seeds demo data on the first boot only (seed_demo --if-empty). While "true" the
+      # daily "demo" job also keeps the demo's events and stock current; leave it off
+      # on a real deployment.
       - key: SEED_DEMO
         value: "true"
       # Set these after the frontend is on Vercel, e.g. https://setetes.vercel.app

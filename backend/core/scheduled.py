@@ -11,6 +11,7 @@ from collections.abc import Callable
 from django.conf import settings
 from django.core.mail import send_mail
 
+from core.demo import refresh_demo_data
 from notifications.tasks import send_booking_reminders, send_eligible_again_emails
 from requests_app.tasks import expire_urgent_requests
 
@@ -34,11 +35,15 @@ JOBS: dict[str, Callable[[], int]] = {
     "expire_urgent_requests": expire_urgent_requests,
     "eligible_again": send_eligible_again_emails,
     "smtp_check": send_smtp_check,
+    "refresh_demo": refresh_demo_data,
 }
 
 SCHEDULES: dict[str, tuple[str, ...]] = {
     "hourly": ("booking_reminders", "expire_urgent_requests"),
     "daily": ("eligible_again",),
+    # Early morning: wakes the sleeping free instance before the day starts and keeps
+    # the demo's events and stock current. Does nothing unless DEMO_MODE is on.
+    "demo": ("refresh_demo",),
     # Manual only: sends one test email to check the SMTP settings.
     "check": ("smtp_check",),
 }

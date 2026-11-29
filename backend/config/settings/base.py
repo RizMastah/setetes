@@ -189,6 +189,9 @@ FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 
 # Shared secret for POST /api/v1/internal/run-jobs/ (external cron). Empty disables the endpoint.
 CRON_SECRET = env("CRON_SECRET", default="")
+# True on the public demo deployment (same variable that seeds it). Turns on the
+# daily refresh of demo events and stock; a real instance leaves it off.
+DEMO_MODE = env.bool("SEED_DEMO", default=False)
 # Or, without a shared secret: accept GitHub Actions OIDC tokens from this repository's main branch.
 CRON_OIDC_REPOSITORY = env("CRON_OIDC_REPOSITORY", default="")
 CRON_OIDC_AUDIENCE = env("CRON_OIDC_AUDIENCE", default="setetes-cron")
